@@ -227,6 +227,31 @@ class TestChecksCanFail(unittest.TestCase):
         self.assertIn("otherwise ground directly", skill)
 
 
+class TestAgentModels(unittest.TestCase):
+    """/pm passes model and effort from shipped benchmark data on every spawn."""
+
+    def test_ranking_file_is_usable(self):
+        data = json.loads((ROOT / "skills/pm/model-ranking.json").read_text())
+        self.assertTrue(data["defaults"], "no benchmarked default models")
+        for default, agents in data["defaults"].items():
+            self.assertEqual(set(agents), {"eng", "qa", "tech-lead"}, msg=default)
+            for agent, entry in agents.items():
+                rows = entry["options"] + [entry["pick"]] + [entry["stronger"] or entry["pick"]]
+                for row in rows:
+                    self.assertIn(row["family"], ("opus", "sonnet", "haiku", "fable"), msg=default)
+                    self.assertIn(row["effort"], ("low", "medium", "high", "xhigh", "max"), msg=default)
+                self.assertIn(entry["pick"], entry["options"], msg=f"{default} {agent}")
+                if entry["stronger"]:
+                    self.assertEqual(entry["stronger"], entry["options"][0], msg=f"{default} {agent}")
+
+    def test_skill_passes_parameters_not_prompt_text(self):
+        skill = " ".join((ROOT / "skills/pm/SKILL.md").read_text().split())
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/pm/model-ranking.json", skill)
+        self.assertIn("${CLAUDE_PLUGIN_DATA}/models.json", skill)
+        self.assertIn("They are tool parameters, never prompt text", skill)
+        self.assertIn("this session only, and never rewrite the saved file", skill)
+
+
 class TestGlossary(unittest.TestCase):
     """A term used in an engagement's output but undefined here is a doc bug."""
 
