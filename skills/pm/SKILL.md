@@ -183,10 +183,17 @@ matches:
 | D | `models.json` exists and its `default` differs | Use `pick` from your model's row, for this session only, and never rewrite the saved file. Say so in one line (below). |
 
 The case B ask: propose rank 1 (`options[0]`) for each of the three agents, with
-its quality and cost, and nothing else yet. The user confirms, or declines an agent.
-Only for a declined agent, show its `options` as a ranked table, recommend `pick`,
-and let the user choose. Save the result with your model ID as `default`; the write
+its quality and cost, and nothing else yet. Name each agent by its job: eng builds
+the stories, qa verifies them, tech-lead reviews the spec. The user confirms, or
+declines an agent. Only for a declined agent, show its `options` as a ranked table,
+recommend `pick`, and let the user choose. Save the result with your model ID as
+`default`, and say it is saved as the user's default for future sessions; the write
 may show a permission prompt.
+
+When you name a row whose family differs from yours, say what was measured, not
+what will run: "Opus, benchmarked as Opus 5.6". A family name from another family
+runs the current version of that family, and an older Claude Code may run an
+earlier one. A row in your own family runs your exact version, so name it plainly.
 
 The case D line, for example: "This session runs on Haiku 5.5, so tech-lead uses
 Haiku 5.5 · low (91%)." When `stronger` is set, name it in the same line with its
