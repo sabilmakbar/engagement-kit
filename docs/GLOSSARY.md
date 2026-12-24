@@ -182,6 +182,13 @@ settled silently.
 | `ENGAGEMENT_KIT_INFRA_RETRIES` | 2 | Infra-fail retries; each must change one named variable |
 | `ENGAGEMENT_KIT_NUDGE_GAP` | 14400 (4h) | Idle gap after which the session nudge fires again |
 
+**Agent models** — the `model` and `effort` that `/pm` passes each time it starts
+`eng`, `qa` or `tech-lead`. **Rank 1** is the highest-quality option a session can
+run; **pick** is the best option costing no more than the session's model,
+recommended when you decline rank 1. The benchmark data ships in
+`skills/pm/model-ranking.json`; your choice lives in `models.json` in the plugin's
+data folder.
+
 ## Outside references
 
 - **BMAD-METHOD** — the agile agent framework several templates were adapted from
