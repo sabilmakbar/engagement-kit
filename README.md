@@ -66,6 +66,29 @@ project's `.gitignore` (the skill reminds you). The nudge hook fires on a sessio
 first message (or after a 4h gap; tune with `ENGAGEMENT_KIT_NUDGE_GAP` seconds) and
 suggests classifying new work through `/pm`; it stays quiet otherwise.
 
+## Agent models
+
+The first time `/pm` is about to start an agent, it asks you which model and effort
+level `eng`, `qa` and `tech-lead` should use. It proposes the highest-quality option
+for each, with its quality and cost per solved task, from benchmark results that
+ship with the kit in `skills/pm/model-ranking.json`. If you decline one, it shows that
+agent's ranked options and recommends the best one that costs no more than the model
+you are running. Your answer is saved in the plugin's data folder, which survives
+plugin updates. From then on `/pm` passes it as the `model` and `effort` parameters
+each time it starts an agent; what each agent is given to read does not change.
+
+When a session runs on a different model from the one you saved, `/pm` uses the
+recommended option for that model in that session only, says so in one line, and
+names a clearly stronger option if one exists. A model the benchmark has not
+measured gets no setting, so the agents run on the session's model.
+
+The benchmark ran each agent on a small fixed set of tasks with known answers,
+three times per model and effort level, and ranks the options by the share of tasks
+done right, then by cost per solved task. `/pm` names models by family (`opus`,
+`sonnet`, `haiku`). A family name runs the session's own version inside its family
+and the current version in the others, so the recommendations assume Claude Code
+2.1.354 or later.
+
 ## Why it is built this way
 
 Design decisions live in `docs/`, not in anyone's memory:

@@ -185,3 +185,36 @@ agents resumed days later answered follow-ups without re-reading their sources.
     Depended on by: the fix-round rule that resumes the same eng rather than spawning
                     a fresh one — with story write-through (O4's sibling constraint)
                     as the fallback when resume is unavailable
+
+### O12 — A session can read its own model ID from its system prompt
+
+Asked for its exact model ID, a headless session answers with the ID it runs on
+(`claude-haiku-5-5`, `claude-sonnet-5`), with no tool call. The `/pm` agent-models
+lookup keys on that answer.
+
+    Checkable:      manual (`claude -p "What is your exact model ID? Reply with the ID only." --model <id>`)
+    First observed: 2026-12-23, 2.1.355
+    Depended on by: skills/pm/SKILL.md, Agent models
+
+### O13 — A family name runs the parent's version in its own family, the current version elsewhere
+
+On an Agent call, `model: "opus"` from an Opus 5 parent runs Opus 5, not the newest
+Opus. From a parent of another family, a family name runs the current version: on
+2.1.355 `sonnet` ran Sonnet 5.6 and `opus` ran Opus 5.6 from a Haiku 5.5 parent; on
+2.1.347 `sonnet` ran Sonnet 5.5. The answer changes with the Claude Code version and
+with each model release, so the shipped ranking states the version it assumes.
+
+    Checkable:      manual (spawn with each family name; read `modelUsage` in `--output-format json`)
+    First observed: 2026-12-21, 2.1.347 · re-checked 2026-12-23, 2.1.355
+    Depended on by: skills/pm/model-ranking.json (which rows a session can reach)
+
+### O14 — `${CLAUDE_PLUGIN_DATA}` in skill text names a folder that depends on the install
+
+Substituted in skill content, `${CLAUDE_PLUGIN_DATA}` gave a readable path the session
+used directly. Under `--plugin-dir` the folder is `plugins/data/engagement-kit-inline`;
+a marketplace install uses a different folder, so a saved choice does not carry over
+between the two. Writing into the folder from a session may show a permission prompt.
+
+    Checkable:      manual (run /pm under each install; note the path it reads)
+    First observed: 2026-12-23, 2.1.355
+    Depended on by: skills/pm/SKILL.md, Agent models (models.json)

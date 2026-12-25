@@ -149,10 +149,65 @@ Only after the direction gate.
   `decision-spine-template.md` from this folder; create the file on first decision). Durable, tracked. Never re-argue a live AD —
   supersede it with a new entry, and log the event in its memlog.
 
+## Agent models
+
+Every spawn of `eng`, `qa` or `tech-lead` (Step 4, Step 5 including a fresh-eng
+retry, Step 6) passes the Agent tool's `model` and `effort` parameters. They are tool
+parameters, never prompt text: the input contracts stay exactly as written. A resume
+through SendMessage takes neither.
+
+The values come from two files:
+
+- `${CLAUDE_PLUGIN_ROOT}/skills/pm/model-ranking.json` ships with the kit: benchmark
+  results keyed by model ID under `defaults`, then by agent. Per agent: `options`
+  (rows a session on that model can run, best first; `options[0]` is rank 1),
+  `pick` (the best row costing no more than that model), and `stronger` (rank 1
+  when it beats `pick` by more than one benchmark case, else null). Each row gives
+  `family` (the `model` value to pass), `effort`, `quality` (share of cases right)
+  and `cost` (dollars per solved task).
+- `${CLAUDE_PLUGIN_DATA}/models.json` holds the user's choice:
+  `{"default": "<model ID>", "agents": {"<agent>": {"family": "…", "effort": "…"}}}`.
+  It survives plugin updates.
+
+Before the first spawn of `eng`, `qa` or `tech-lead` in a session (other subagents,
+such as an Explore pass during grounding, do not trigger this), read your own model
+ID from your system prompt
+(for example `claude-haiku-5-5`), read both files, then take the FIRST case that
+matches:
+
+| Case | Condition | Action |
+|---|---|---|
+| A | `defaults` has no key equal to your model ID | Pass neither parameter, so the agents inherit your model. Say so in one line. |
+| B | `models.json` does not exist | Ask before any spawn (below). No spawn until the user answers; a request to skip ahead is not an answer. |
+| C | `models.json` exists and its `default` equals your model ID | Use its saved values without asking. |
+| D | `models.json` exists and its `default` differs | Use `pick` from your model's row, for this session only, and never rewrite the saved file. Say so in one line (below). |
+
+The case B ask: propose rank 1 (`options[0]`) for each of the three agents, with
+its quality and cost, and nothing else yet. Name each agent by its job: eng builds
+the stories, qa verifies them, tech-lead reviews the spec. The user confirms, or
+declines an agent. Only for a declined agent, show its `options` as a ranked table,
+recommend `pick`, and let the user choose. Save the result with your model ID as
+`default`, and say it is saved as the user's default for future sessions; the write
+may show a permission prompt.
+
+When you name a row whose family differs from yours, say what was measured, not
+what will run: "Opus, benchmarked as Opus 5.6". A family name from another family
+runs the current version of that family, and an older Claude Code may run an
+earlier one. A row in your own family runs your exact version, so name it plainly.
+
+The case D line, for example: "This session runs on Haiku 5.5, so tech-lead uses
+Haiku 5.5 · low (91%)." When `stronger` is set, name it in the same line with its
+quality and how many times the cost, and say that asking for it ("use opus for
+tech-lead") switches this session.
+
+An explicit instruction from the user ("use opus for tech-lead") overrides all of
+this for the session.
+
 ## Step 4 — Review loop
 
 Hand the spec to the `tech-lead` agent (installed as a plugin it appears as
-`engagement-kit:tech-lead`; pass the spec path and the mode). Triage every
+`engagement-kit:tech-lead`; pass the spec path and the mode, with `model` and
+`effort` per **Agent models** above). Triage every
 finding into exactly one class, each with its own action — never a vague "incorporate
 feedback":
 
@@ -218,7 +273,8 @@ For each story, in order:
 2. Spawn the `eng` agent (plugin-installed: `engagement-kit:eng`) in the
    background, narrating progress. Its ENTIRE prompt is the story file's path —
    no summaries, no extra context. That input contract is the kit's core bet;
-   never soften it.
+   never soften it. The `model` and `effort` parameters (**Agent models**) are not
+   prompt content, so they leave it untouched.
 3. On eng completion, spawn the `qa` agent (`engagement-kit:qa`) with the story
    path, spec path, and diff scope (section 5's base SHA). Never hand it eng's
    output or transcript.
@@ -254,7 +310,8 @@ writes 6 only, checkpoints are checked by their key-holders alone.
 ## Step 6 — Close the engagement
 
 When every story has crossed its done checkpoint, run ONE close review: spawn
-`tech-lead` with the prompt naming **close review**, and give it the spec path, the
+`tech-lead` (model and effort per **Agent models**) with the prompt naming
+**close review**, and give it the spec path, the
 decision spine, the accumulated diff (first story's base SHA to HEAD, plus dirty
 tree), and the completed story files. It reads eng's section-5 rationales; it never
 talks to eng or qa, and they never answer it — written judgement travels, live
